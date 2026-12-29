@@ -1,0 +1,41 @@
+{
+  "name": "SmartPro - Nhập hóa đơn (khung hiệu chỉnh, dừng trước khi lưu)",
+  "version": 2,
+  "window_title_re": "NHẬP PHÁT SINH",
+  "description": "Kịch bản mẫu giữ nguyên cơ chế an toàn: dry-run mặc định, mỗi dòng hàng lặp qua 'each', điều hướng lưới bằng phím, chụp screenshot trước khi lưu và DỪNG hẳn trước thao tác lưu.",
+  "actions": [
+    { "action": "focus_window" },
+    { "action": "log", "message": "Bắt đầu [${invoice.source_type}] ${invoice.source_ref} | HĐ ${invoice.invoice_series}-${invoice.invoice_number} (${invoice.invoice_date})" },
+    { "action": "click", "target": "voucher_type" },
+    { "action": "log", "message": "TODO: chọn đúng loại chứng từ theo nghiệp vụ kế toán" },
+    { "action": "set_text", "target": "document_number", "value": "${invoice.document_number}" },
+    { "action": "set_text", "target": "document_date", "value": "${invoice.invoice_date}" },
+    { "action": "click", "target": "customer_code" },
+    { "action": "log", "message": "TODO: tra cứu mã KH theo MST bán ${invoice.seller_tax_code}; không tự đoán mã" },
+    { "action": "set_text", "target": "invoice_series", "value": "${invoice.invoice_series}" },
+    { "action": "set_text", "target": "invoice_number", "value": "${invoice.invoice_number}" },
+    { "action": "set_text", "target": "invoice_date", "value": "${invoice.invoice_date}" },
+    { "action": "click", "target": "items_grid" },
+    { "action": "wait", "seconds": 0.3 },
+    {
+      "action": "each",
+      "items": "invoice.items",
+      "skip_row_types": ["note"],
+      "actions": [
+        { "action": "log", "message": "  Dòng ${item_number} [${item.row_type}]: ${item.name} | SL=${item.quantity} | ĐG=${item.unit_price} | TT=${item.amount} | VAT=${item.vat_rate}" },
+        { "action": "type_active", "value": "${item.name}" },
+        { "action": "press", "key": "TAB" },
+        { "action": "type_active", "value": "${item.quantity}" },
+        { "action": "press", "key": "TAB" },
+        { "action": "type_active", "value": "${item.unit_price}" },
+        { "action": "press", "key": "TAB" },
+        { "action": "type_active", "value": "${item.amount}" },
+        { "action": "press", "key": "ENTER" },
+        { "action": "press", "key": "DOWN" }
+      ]
+    },
+    { "action": "log", "message": "TODO: kiểm tra TK Nợ/Có/Thuế và tổng cộng ${invoice.total} (chưa thuế ${invoice.subtotal}, VAT ${invoice.vat_amount})" },
+    { "action": "screenshot", "name": "before_save_${invoice.invoice_number}" },
+    { "action": "log", "message": "DỪNG TRƯỚC KHI LƯU: đối chiếu screenshot và kiểm tra không trùng chứng từ trước khi lưu thủ công." }
+  ]
+}

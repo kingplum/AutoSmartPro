@@ -1,0 +1,138 @@
+{
+  "_comment": "Hiệu chỉnh theo kết quả python tools_dump_controls.py --backend auto trên máy Windows chạy SmartPro. Không lưu handle/PID cố định.",
+  "window": {
+    "title_re": "NHẬP PHÁT SINH",
+    "backend": "win32"
+  },
+  "matching_strategy": [
+    "1. Ưu tiên match duy nhất bằng class_name + control_id (hoặc title/name nếu Win32 expose rõ).",
+    "2. Nếu nhiều ô nhập có cùng class_name (ví dụ Edit / ThunderRT6TextBox / TDBEdit), bổ sung relative_rect (x, y tương đối theo góc trên-trái cửa sổ NHẬP PHÁT SINH) và tolerance_px.",
+    "3. Với lưới hàng hóa (items_grid), ưu tiên click 1 lần vào góc trên-trái dòng đầu tiên bằng offset_click rồi điều hướng bằng phím (TAB / ENTER / DOWN) thay vì map từng ô.",
+    "4. Không ghi cứng handle hoặc PID vì Windows cấp mới mỗi lần mở lại SmartPro.",
+    "5. Giữ save_button trống cho đến khi đã xác minh xong dry-run và 1 chứng từ test thủ công."
+  ],
+  "controls": {
+    "voucher_type": {
+      "match": {
+        "class_name": "ComboBox"
+      },
+      "relative_rect": null,
+      "tolerance_px": 24,
+      "preferred_method": "win32_control",
+      "notes": "Điền control_id hoặc relative_rect từ data/smartpro_controls.json (ô Loại chứng từ)."
+    },
+    "document_number": {
+      "match": {
+        "class_name": "Edit"
+      },
+      "relative_rect": null,
+      "tolerance_px": 24,
+      "preferred_method": "win32_control",
+      "notes": "Ô Số chứng từ (Số c.từ)."
+    },
+    "document_date": {
+      "match": {
+        "class_name": "Edit"
+      },
+      "relative_rect": null,
+      "tolerance_px": 24,
+      "preferred_method": "win32_control",
+      "notes": "Ô Ngày chứng từ (Ngày c.từ)."
+    },
+    "customer_code": {
+      "match": {
+        "class_name": "Edit"
+      },
+      "relative_rect": null,
+      "tolerance_px": 24,
+      "preferred_method": "win32_control",
+      "notes": "Ô Mã KH — không tự suy đoán mã khách hàng."
+    },
+    "invoice_series": {
+      "match": {
+        "class_name": "Edit"
+      },
+      "relative_rect": null,
+      "tolerance_px": 24,
+      "preferred_method": "win32_control",
+      "notes": "Ô Ký hiệu / Seri HĐ."
+    },
+    "invoice_number": {
+      "match": {
+        "class_name": "Edit"
+      },
+      "relative_rect": null,
+      "tolerance_px": 24,
+      "preferred_method": "win32_control",
+      "notes": "Ô Số HĐ."
+    },
+    "invoice_date": {
+      "match": {
+        "class_name": "Edit"
+      },
+      "relative_rect": null,
+      "tolerance_px": 24,
+      "preferred_method": "win32_control",
+      "notes": "Ô Ngày HĐ."
+    },
+    "debit_account": {
+      "match": {
+        "class_name": "Edit"
+      },
+      "relative_rect": null,
+      "tolerance_px": 24,
+      "preferred_method": "win32_control",
+      "notes": "Ô TK Nợ."
+    },
+    "credit_account": {
+      "match": {
+        "class_name": "Edit"
+      },
+      "relative_rect": null,
+      "tolerance_px": 24,
+      "preferred_method": "win32_control",
+      "notes": "Ô TK Có."
+    },
+    "tax_account": {
+      "match": {
+        "class_name": "Edit"
+      },
+      "relative_rect": null,
+      "tolerance_px": 24,
+      "preferred_method": "win32_control",
+      "notes": "Ô TK Thuế."
+    },
+    "items_grid": {
+      "match": {
+        "class_name": "SysListView32"
+      },
+      "relative_rect": null,
+      "offset_click": {
+        "dx": 28,
+        "dy": 28
+      },
+      "tolerance_px": 32,
+      "preferred_method": "grid_keyboard",
+      "notes": "Thay class_name bằng class thực tế của lưới hàng hóa (vd. DataGridView, MSHFlexGrid, VSFlexGrid, TDBGrid). Điều chỉnh offset_click để trúng ô đầu tiên của dòng 1."
+    },
+    "save_button": {}
+  },
+  "grid_navigation": {
+    "first_cell_click_offset": {
+      "dx": 28,
+      "dy": 28
+    },
+    "next_column_key": "TAB",
+    "prev_column_key": "SHIFT+TAB",
+    "confirm_cell_key": "ENTER",
+    "next_row_key": "DOWN",
+    "column_order_hint": [
+      "name",
+      "unit",
+      "quantity",
+      "unit_price",
+      "amount",
+      "vat_rate"
+    ]
+  }
+}

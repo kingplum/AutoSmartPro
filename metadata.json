@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "PDF2Accounting Workbench",
+  "description": "Bộ công cụ kiểm thử schema PDF/Excel, ánh xạ selector SmartPro NHẬP PHÁT SINH, mô phỏng dry-run và tải mã nguồn PDF2Accounting đã cập nhật.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
