@@ -3,8 +3,8 @@ import json
 import tempfile
 import unittest
 
-from pdf2accounting.automation.selectors import SelectorStore
-from pdf2accounting.automation.smartpro import normalize_title, compute_relative_rect
+from AutoSmartPro.automation.selectors import SelectorStore
+from AutoSmartPro.automation.smartpro import normalize_title, compute_relative_rect
 
 
 class TestSelectorsAndSmartProHelpers(unittest.TestCase):

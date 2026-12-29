@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from pdf2accounting.automation.runner import (
+from AutoSmartPro.automation.runner import (
     WorkflowError,
     WorkflowRunner,
     _check_match_mode,

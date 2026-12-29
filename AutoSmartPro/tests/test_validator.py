@@ -1,5 +1,5 @@
 import unittest
-from pdf2accounting.core.validator import validate_invoice, check_duplicates
+from AutoSmartPro.core.validator import validate_invoice, check_duplicates
 
 
 class TestValidator(unittest.TestCase):

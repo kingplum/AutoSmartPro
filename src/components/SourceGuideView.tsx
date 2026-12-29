@@ -43,7 +43,7 @@ const CHECKLIST_ITEMS = [
 ];
 
 export const SourceGuideView: React.FC<SourceGuideViewProps> = ({ onNotify }) => {
-  const [selectedPath, setSelectedPath] = useState<string>('pdf2accounting/automation/runner.py');
+  const [selectedPath, setSelectedPath] = useState<string>('AutoSmartPro/automation/runner.py');
   const [copied, setCopied] = useState(false);
   const [copiedGit, setCopiedGit] = useState(false);
   const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>(() => {

@@ -4,8 +4,8 @@ import unittest
 import xml.sax.saxutils as sx
 import zipfile
 
-from pdf2accounting.core.excel_reader import read_excel_invoices
-from pdf2accounting.core.pipeline import process_input
+from AutoSmartPro.core.excel_reader import read_excel_invoices
+from AutoSmartPro.core.pipeline import process_input
 
 
 def _make_minimal_xlsx(path, sheet_name, rows):

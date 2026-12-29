@@ -94,7 +94,7 @@ export const SchemaView: React.FC<SchemaViewProps> = ({
         setSourceFilter('all');
         onNotify(`Đã nạp ${normalized.length} hóa đơn từ JSON (${file.name}).`);
       } else {
-        setUploadError('Chỉ hỗ trợ file .xlsx (Excel) hoặc .json (xuất từ PDF2Accounting).');
+        setUploadError('Chỉ hỗ trợ file .xlsx (Excel) hoặc .json (xuất từ AutoSmartPro).');
       }
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Không thể đọc file.');

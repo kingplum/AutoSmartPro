@@ -255,7 +255,7 @@ def _read_rows_openpyxl(xlsx_path, sheet_name=None):
 def read_excel_invoices(xlsx_path, sheet_name=None):
     """
     Read invoices from an .xlsx workbook and emit the exact same invoice + items
-    schema produced by pdf2accounting.core.parser.parse_invoice.
+    schema produced by AutoSmartPro.core.parser.parse_invoice.
     """
     path = Path(xlsx_path)
     if path.suffix.lower() != ".xlsx":

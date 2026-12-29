@@ -16,7 +16,7 @@ from collections import Counter
 import json
 from pathlib import Path
 
-from pdf2accounting.automation.smartpro import (
+from AutoSmartPro.automation.smartpro import (
     TARGET_TITLE,
     find_entry_dialog,
     list_visible_windows,
