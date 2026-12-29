@@ -33,7 +33,7 @@ class Signals(QObject):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("PDF2Accounting")
+        self.setWindowTitle("AutoSmartPro")
         self.resize(1220, 780)
         self.input_path = ""
         self.invoices = []

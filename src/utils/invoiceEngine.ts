@@ -392,10 +392,37 @@ function resolveTemplate(text: string, ctx: Record<string, unknown>): string {
   });
 }
 
-export function simulateScenario(scenarioJson: { window_title_re?: string; actions: Array<Record<string, unknown>> }, invoice: Invoice): DryRunStep[] {
+function evalCondition(cond: Record<string, unknown>, ctx: Record<string, unknown>): boolean {
+  const left = resolveTemplate(String(cond.field || ''), ctx).trim();
+  const op = String(cond.op || 'not_empty').toLowerCase();
+  const right = resolveTemplate(String(cond.value || ''), ctx).trim();
+  if (op === 'not_empty') return Boolean(left);
+  if (op === 'empty') return !left;
+  if (op === 'equals') return left === right;
+  if (op === 'not_equals') return left !== right;
+  if (op === 'contains') return left.toLowerCase().includes(right.toLowerCase());
+  if (op === 'gt' || op === 'lt') {
+    const lv = Number(left.replace(',', '.'));
+    const rv = Number(right.replace(',', '.'));
+    if (!Number.isFinite(lv) || !Number.isFinite(rv)) return false;
+    return op === 'gt' ? lv > rv : lv < rv;
+  }
+  return false;
+}
+
+export function simulateScenario(
+  scenarioJson: { window_title_re?: string; actions: Array<Record<string, unknown>> },
+  invoice: Invoice,
+): DryRunStep[] {
   const steps: DryRunStep[] = [];
 
-  const execList = (actions: Array<Record<string, unknown>>, ctx: Record<string, unknown>, itemLine?: number) => {
+  const execList = (
+    actions: Array<Record<string, unknown>>,
+    ctx: Record<string, unknown>,
+    itemLine?: number,
+    depth = 0,
+  ) => {
+    const pad = depth > 0 ? '  '.repeat(depth) : '';
     for (const step of actions) {
       const action = String(step.action);
       if (action === 'each') {
@@ -405,23 +432,91 @@ export function simulateScenario(scenarioJson: { window_title_re?: string; actio
           list = list && typeof list === 'object' ? (list as Record<string, unknown>)[p] : [];
         }
         const skipTypes = new Set(Array.isArray(step.skip_row_types) ? step.skip_row_types.map(String) : []);
+        const onlyTypes = new Set(Array.isArray(step.only_row_types) ? step.only_row_types.map(String) : []);
+        const maxItems = typeof step.max_items === 'number' ? step.max_items : null;
+        let processed = 0;
         if (Array.isArray(list)) {
-          list.forEach((item, idx) => {
+          for (let idx = 0; idx < list.length; idx += 1) {
+            const item = list[idx];
             const rowType = item && typeof item === 'object' ? String((item as Record<string, unknown>).row_type || '') : '';
+            if (onlyTypes.size > 0 && !onlyTypes.has(rowType)) {
+              steps.push({
+                index: steps.length + 1,
+                action: 'skip',
+                detail: `${pad}[SKIP] Dòng #${idx + 1} (chỉ chạy ${Array.from(onlyTypes).join(', ')})`,
+                kind: 'skip',
+                itemLine: idx + 1,
+              });
+              continue;
+            }
             if (skipTypes.has(rowType)) {
               steps.push({
                 index: steps.length + 1,
                 action: 'skip',
-                detail: `[SKIP] Dòng #${idx + 1} (row_type=${rowType})`,
+                detail: `${pad}[SKIP] Dòng #${idx + 1} (row_type=${rowType})`,
                 kind: 'skip',
                 itemLine: idx + 1,
               });
-              return;
+              continue;
             }
+            if (maxItems !== null && processed >= maxItems) {
+              steps.push({
+                index: steps.length + 1,
+                action: 'skip',
+                detail: `${pad}[STOP LOOP] đạt giới hạn max_items=${maxItems}`,
+                kind: 'skip',
+              });
+              break;
+            }
+            processed += 1;
             const childCtx = { ...ctx, item, item_index: idx, item_number: idx + 1 };
-            execList((step.actions as Array<Record<string, unknown>>) || [], childCtx, idx + 1);
-          });
+            execList((step.actions as Array<Record<string, unknown>>) || [], childCtx, idx + 1, depth + 1);
+          }
         }
+        continue;
+      }
+
+      if (action === 'if') {
+        const cond = (step.condition as Record<string, unknown>) || {};
+        const matched = evalCondition(cond, ctx);
+        steps.push({
+          index: steps.length + 1,
+          action: 'if',
+          detail: `${pad}[DRY] if ${String(cond.field || '')} ${String(cond.op || 'not_empty')} '${String(cond.value || '')}' → ${matched}`,
+          kind: 'branch',
+          itemLine,
+        });
+        const branch = matched ? step.then : step.else;
+        if (Array.isArray(branch)) {
+          execList(branch as Array<Record<string, unknown>>, ctx, itemLine, depth + 1);
+        }
+        continue;
+      }
+
+      if (action === 'try') {
+        const inner = (step.actions as Array<Record<string, unknown>>) || [];
+        const onError = (step.on_error as Array<Record<string, unknown>>) || [];
+        const maxRetries = Number(step.max_retries ?? 0);
+        const onFail = String(step.on_fail || 'stop');
+        const hasSave = inner.some((a) => a.target === 'save_button');
+        if (maxRetries > 0 && hasSave) {
+          steps.push({
+            index: steps.length + 1,
+            action: 'try',
+            detail: `${pad}[CHẶN AN TOÀN] Không cho phép auto-retry khối chứa save_button!`,
+            kind: 'exception',
+            itemLine,
+          });
+          continue;
+        }
+        steps.push({
+          index: steps.length + 1,
+          action: 'try',
+          detail: `${pad}[DRY] try (max_retries=${maxRetries}, on_fail=${onFail}, on_error=${onError.length} bước)`,
+          kind: 'exception',
+          itemLine,
+        });
+        execList(inner, ctx, itemLine, depth + 1);
         continue;
       }
 
@@ -429,14 +524,22 @@ export function simulateScenario(scenarioJson: { window_title_re?: string; actio
         steps.push({
           index: steps.length + 1,
           action,
-          detail: `[DRY] focus_window title='${scenarioJson.window_title_re || 'NHẬP PHÁT SINH'}' backend=win32 (PID lấy động lúc chạy)`,
+          detail: `${pad}[DRY] focus_window title='${scenarioJson.window_title_re || 'NHẬP PHÁT SINH'}' backend=win32 (PID lấy động lúc chạy)`,
           kind: 'focus',
+        });
+      } else if (action === 'wait_for_control') {
+        steps.push({
+          index: steps.length + 1,
+          action,
+          detail: `${pad}[DRY] wait_for_control ${String(step.target || '')} (timeout=${String(step.timeout_sec ?? 5)}s)`,
+          kind: 'assert',
+          itemLine,
         });
       } else if (action === 'log') {
         steps.push({
           index: steps.length + 1,
           action,
-          detail: resolveTemplate(String(step.message || ''), ctx),
+          detail: `${pad}${resolveTemplate(String(step.message || ''), ctx)}`,
           kind: 'log',
           itemLine,
         });
@@ -444,7 +547,7 @@ export function simulateScenario(scenarioJson: { window_title_re?: string; actio
         steps.push({
           index: steps.length + 1,
           action,
-          detail: `[DRY] wait ${String(step.seconds ?? 1)}s`,
+          detail: `${pad}[DRY] wait ${String(step.seconds ?? 1)}s`,
           kind: 'wait',
           itemLine,
         });
@@ -452,16 +555,44 @@ export function simulateScenario(scenarioJson: { window_title_re?: string; actio
         steps.push({
           index: steps.length + 1,
           action,
-          detail: `[DRY] click ${String(step.target || '')}`,
+          detail: `${pad}[DRY] click ${String(step.target || '')}`,
           kind: 'click',
           itemLine,
         });
-      } else if (action === 'set_text' || action === 'type_text' || action === 'verify_text') {
+      } else if (action === 'select') {
         const val = resolveTemplate(String(step.value || ''), ctx);
         steps.push({
           index: steps.length + 1,
           action,
-          detail: `[DRY] ${action} ${String(step.target || '')} → '${val}'`,
+          detail: `${pad}[DRY] select ${String(step.target || '')} by=${String(step.by || 'text')} value='${val}'`,
+          kind: 'input',
+          itemLine,
+        });
+      } else if (action === 'search_select') {
+        const q = resolveTemplate(String(step.query || step.value || ''), ctx);
+        steps.push({
+          index: steps.length + 1,
+          action,
+          detail: `${pad}[DRY] search_select ${String(step.target || '')} query='${q}' (search=${String(step.search_key || 'ENTER')}, confirm=${String(step.confirm_key || 'ENTER')}, wait=${String(step.wait_sec ?? 0.5)}s)`,
+          kind: 'input',
+          itemLine,
+        });
+      } else if (action === 'verify_field' || action === 'verify_text') {
+        const val = resolveTemplate(String(step.value || ''), ctx);
+        steps.push({
+          index: steps.length + 1,
+          action,
+          detail: `${pad}[DRY] ${action} ${String(step.target || '')} mode=${String(step.match_mode || 'contains')} '${val}'`,
+          kind: 'assert',
+          itemLine,
+        });
+      } else if (action === 'input' || action === 'set_text' || action === 'type_text') {
+        const val = resolveTemplate(String(step.value || ''), ctx);
+        const suffix = step.verify_after ? ' (verify_after=true)' : '';
+        steps.push({
+          index: steps.length + 1,
+          action,
+          detail: `${pad}[DRY] ${action} ${String(step.target || '')} → '${val}'${suffix}`,
           kind: 'input',
           itemLine,
         });
@@ -470,7 +601,7 @@ export function simulateScenario(scenarioJson: { window_title_re?: string; actio
         steps.push({
           index: steps.length + 1,
           action,
-          detail: `[DRY] type_active → '${val}'`,
+          detail: `${pad}[DRY] type_active → '${val}'`,
           kind: 'input',
           itemLine,
         });
@@ -479,7 +610,7 @@ export function simulateScenario(scenarioJson: { window_title_re?: string; actio
         steps.push({
           index: steps.length + 1,
           action,
-          detail: `[DRY] press ${key} (${formatSendKeys(key)})`,
+          detail: `${pad}[DRY] press ${key} (${formatSendKeys(key)})`,
           kind: 'key',
           itemLine,
         });
@@ -488,7 +619,7 @@ export function simulateScenario(scenarioJson: { window_title_re?: string; actio
         steps.push({
           index: steps.length + 1,
           action,
-          detail: `Screenshot: screenshots/${name}.png`,
+          detail: `${pad}Screenshot: screenshots/${name}.png`,
           kind: 'screenshot',
         });
       }

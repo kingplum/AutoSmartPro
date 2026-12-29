@@ -44,7 +44,7 @@ export default function App() {
             onClick={() => setActiveTab('schema')}
             className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            PDF2Accounting
+            AutoSmartPro
           </button>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium h-full">
@@ -69,8 +69,8 @@ export default function App() {
 
           <div className="flex items-center gap-3 shrink-0">
             <a
-              href="/downloads/PDF2Accounting-updated.zip"
-              download="PDF2Accounting-updated.zip"
+              href="/downloads/AutoSmartPro-updated.zip"
+              download="AutoSmartPro-updated.zip"
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-slate-900 text-white rounded-md hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
@@ -115,6 +115,7 @@ export default function App() {
             invoices={invoices}
             selectedIndex={selectedIndex}
             setSelectedIndex={setSelectedIndex}
+            onNotify={notify}
           />
         )}
         {activeTab === 'source' && <SourceGuideView onNotify={notify} />}
@@ -122,7 +123,7 @@ export default function App() {
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <span>PDF2Accounting Workbench · Công cụ kiểm thử &amp; tải mã nguồn SmartPro</span>
+          <span>AutoSmartPro · Công cụ kiểm thử &amp; thiết kế kịch bản SmartPro</span>
           <span>Mặc định an toàn: backend win32 · dry_run_default true · dừng trước khi lưu</span>
         </div>
       </footer>

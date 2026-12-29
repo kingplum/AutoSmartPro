@@ -1,5 +1,5 @@
 {
-  "app_name": "PDF2Accounting",
+  "app_name": "AutoSmartPro",
   "backend": "win32",
   "smartpro_window_title_re": "NHẬP PHÁT SINH",
   "max_zip_files": 1000,

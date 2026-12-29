@@ -1,22 +1,62 @@
-# PDF2Accounting
+# AutoSmartPro
 
-Ứng dụng Windows hỗ trợ đọc hóa đơn từ **PDF (`.zip`/`.pdf`)** hoặc **Excel (`.xlsx`)**, chuẩn hóa về cùng một schema `invoice` + `items`, kiểm tra lỗi/trùng lặp và điều khiển SmartPro (`NHẬP PHÁT SINH`) qua kịch bản JSON an toàn.
+Ứng dụng Windows hỗ trợ đọc hóa đơn từ **PDF (`.zip`/`.pdf`)** hoặc **Excel (`.xlsx`)**, chuẩn hóa về cùng một schema `invoice` + `items`, kiểm tra lỗi/trùng lặp và điều khiển SmartPro (`NHẬP PHÁT SINH`) qua kịch bản JSON có hỗ trợ xác nhận ô nhập, nhập liệu (`input`, `select`, `search_select`), lặp (`each`), rẽ nhánh (`if`) và xử lý ngoại lệ (`try`/`on_error`).
 
-> **Cơ chế an toàn được giữ nguyên:** `backend: "win32"`, `dry_run_default: true`, `allow_live_automation_default: false`, không tự động lưu chứng từ, luôn chụp `screenshot` trước bước lưu và dừng hẳn.
+> **Cơ chế an toàn được giữ nguyên:** `backend: "win32"`, `dry_run_default: true`, `allow_live_automation_default: false`, không tự động lưu chứng từ, chặn retry tự động ở bước lưu (`save_button`), luôn chụp `screenshot` trước khi dừng.
 
-## Điểm mới ở đợt cập nhật này
-- **Hỗ trợ đa nguồn PDF (.zip/.pdf) | Excel (.xlsx)** xuất cùng schema `invoice` + `items` kèm `source_type`, `source_ref`, `duplicate_key` và cảnh báo thiếu MST / thiếu số HĐ / lệch tổng / trùng HĐ.
-- **`tools_dump_controls.py`** nhắm thẳng vào cửa sổ `NHẬP PHÁT SINH` (không phân biệt dấu), dùng backend `win32` trước + fallback `win32gui.EnumChildWindows` + tùy chọn fallback `uia` (`--backend auto`), xuất thêm `class_name`, `handle`, `relative_rectangle` (`x, y, w, h, rx, ry`).
-- **`config/smartpro_selectors.json`** cấu trúc hóa theo `match` (`class_name` + `control_id`) + `relative_rect` + `offset_click` + `grid_navigation` cho lưới hàng hóa, không ghi cứng `handle`/`pid`.
-- **`scenarios/smartpro_entry.json`** giữ vòng lặp `each` trên `invoice.items`, thêm điều hướng lưới bằng phím (`TAB`/`ENTER`/`DOWN`), `skip_row_types: ["note"]`, chụp `screenshot` trước bước lưu và dừng an toàn.
-- **`HUONG_DAN_TEST_SMARTPRO.md`**: hướng dẫn kiểm thử 1 hóa đơn mẫu từ dry-run → thao tác thật.
+## Hướng dẫn Pull / Install / Chạy thử trên Windows Local
 
-## Chạy nhanh trên Windows
+### 1. Pull code mới nhất từ Git
+Nếu đã clone repo trước đó:
 ```powershell
-cd PDF2Accounting
+cd AutoSmartPro
+git status
+git pull origin main
+```
+Nếu clone mới từ GitHub (thay URL repo của bạn):
+```powershell
+git clone https://github.com/YOUR_ACCOUNT/AutoSmartPro.git
+cd AutoSmartPro
+```
+*(Nếu đổi tên repo cũ `PDF2Accounting` trên GitHub sang `AutoSmartPro`, cập nhật remote local bằng: `git remote set-url origin https://github.com/YOUR_ACCOUNT/AutoSmartPro.git`)*
+
+### 2. Tạo môi trường ảo & cài đặt thư viện
+```powershell
+py -3.12 -m venv .venv
 .venv\Scripts\activate
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+### 3. Chạy kiểm thử đơn vị (an toàn, không chạm SmartPro)
+```powershell
 python -m unittest discover -s tests -v
+```
+
+### 4. Khảo sát cửa sổ `NHẬP PHÁT SINH` của SmartPro
+Mở SmartPro và vào đúng màn hình **NHẬP PHÁT SINH** (cùng mức quyền user thường):
+```powershell
+python tools_dump_controls.py --list-windows
 python tools_dump_controls.py --title "NHẬP PHÁT SINH" --backend auto
+```
+Kết quả lưu tại `data/smartpro_controls.json` (gồm `class_name`, `control_id`, `handle`, `relative_rectangle`).
+
+### 5. Chạy thử ứng dụng
+```powershell
 python main.py
 ```
+1. Chọn nguồn **PDF (.zip/.pdf)** hoặc **Excel (.xlsx)** → **Đọc dữ liệu**.
+2. Kiểm tra schema & cảnh báo thiếu MST / số HĐ / lệch tổng / trùng HĐ.
+3. Giữ nguyên `[x] Mô phỏng (không thao tác SmartPro)` và `[ ] Cho phép thao tác thật`.
+4. Nhấn **Chạy hóa đơn đang chọn** để xem log dry-run từng bước trước khi hiệu chỉnh selector và test thật trên 1 hóa đơn nháp.
+
+## Các loại bước kịch bản JSON (`scenarios/smartpro_entry.json`)
+
+| Nhóm | Action | Công dụng |
+| --- | --- | --- |
+| Cửa sổ | `focus_window`, `wait_for_control` | Tìm động cửa sổ `NHẬP PHÁT SINH` theo Win32 và chờ ô nhập sẵn sàng |
+| Xác nhận ô | `verify_field` (`verify_text`) | Kiểm tra ô hiển thị/enabled và giá trị khớp (`equals` / `contains` / `not_empty` / `regex`) |
+| Nhập liệu | `input` (`set_text`), `select`, `search_select`, `type_active` | Nhập văn bản (tùy chọn `verify_after`), chọn dropdown ComboBox, tra cứu mã theo MST/từ khóa |
+| Lặp & Rẽ nhánh | `each`, `if` | Lặp `invoice.items` (`skip_row_types`, `only_row_types`, `max_items`), rẽ nhánh theo điều kiện (`equals`, `contains`, `gt`, `lt`, `empty`, `not_empty`) |
+| Ngoại lệ | `try` | Chạy khối bước có `max_retries`, `retry_delay_sec`, `screenshot_on_error`, `on_error`, `on_fail` (`stop`/`skip`); **chặn retry trên `save_button`** |
+| Phím & Ảnh | `press`, `click`, `wait`, `screenshot`, `log` | Hỗ trợ `TAB`, `SHIFT+TAB`, `CTRL+A`, `ENTER`, `DOWN`, `F12`, chụp ảnh trước khi lưu |

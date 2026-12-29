@@ -135,6 +135,6 @@ export interface DryRunStep {
   index: number;
   action: string;
   detail: string;
-  kind: 'focus' | 'input' | 'click' | 'key' | 'skip' | 'screenshot' | 'log' | 'wait';
+  kind: 'focus' | 'input' | 'click' | 'key' | 'skip' | 'screenshot' | 'log' | 'wait' | 'assert' | 'branch' | 'exception';
   itemLine?: number;
 }
